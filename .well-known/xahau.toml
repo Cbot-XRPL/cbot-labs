@@ -1,6 +1,6 @@
 [METADATA]
-modified = 2026-03-06T00:00:00.000Z
-expires = 2027-03-06T00:00:00.000Z
+modified = 2026-09-30T00:00:00.000Z
+expires = 2027-09-30T00:00:00.000Z
 
 [[VALIDATORS]]
 public_key = "nHUCQgftpGqfDAY7XMCXPbyBBvGRg9T6n1YMnmaG2trnrYeywAjL"
@@ -15,7 +15,18 @@ attestation="2A2688394000186C8D07F9F708FB4C5573003C98E81F296471B27C50DCB8EF1EA64
 [[ACCOUNTS]]
 address = "rCboTXmnomVJzRKVXqDMDFzwTaCKFAcYs"
 network = "21337"
-desc = "Cbot"
+desc = "Cbot Labs — primary"
+
+# Governance / L1 table seat. This address is not chosen, it is DERIVED from
+# the validator public key above: ripemd160(sha256(pubkey)) re-encoded with the
+# account prefix. Anyone can recompute it from the public key alone, which is
+# what makes the pairing verifiable without trusting this file.
+# Its Domain is set on-chain to cbotlabs.xyz, and this file is served from that
+# domain listing the account back — the two halves of the verification.
+[[ACCOUNTS]]
+address = "rGWxXSkbHDfaPPE9kByNX2jWrCtX93DHLf"
+network = "21337"
+desc = "Cbot Labs — governance (derived from validator nHUCQgftpGqfDAY7XMCXPbyBBvGRg9T6n1YMnmaG2trnrYeywAjL)"
 
 [[SERVERS]]
 domain = "https://cbotlabs.xyz"
