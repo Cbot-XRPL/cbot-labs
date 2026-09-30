@@ -542,7 +542,21 @@ app.get("/admin.js", (_req, res) => {
 });
 
 app.use("/media", express.static(path.join(rootDir, "media")));
-app.use("/.well-known", express.static(path.join(rootDir, ".well-known")));
+/* The xrp-ledger.toml spec requires this file be served with CORS enabled, so
+ * browser-based tooling (validator explorers, governance UIs) can read it at
+ * all — without the header a browser fetch fails regardless of the 200.
+ *
+ * Express also has no mime type for .toml and was falling back to
+ * application/octet-stream, which makes browsers download the file instead of
+ * showing it and makes some consumers treat it as binary. */
+app.use("/.well-known", express.static(path.join(rootDir, ".well-known"), {
+  setHeaders: (res, filePath) => {
+    res.setHeader("access-control-allow-origin", "*");
+    if (filePath.endsWith(".toml")) {
+      res.setHeader("content-type", "application/toml; charset=utf-8");
+    }
+  }
+}));
 
 app.use((req, res) => {
   res.status(404).json({ error: `Not found: ${req.method} ${req.originalUrl}` });
