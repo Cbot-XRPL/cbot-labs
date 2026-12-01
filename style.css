@@ -933,3 +933,26 @@ pre.code code {
     display: none;
   }
 }
+
+/* one-line purpose under a node's name on the cluster page */
+.cluster-node-note {
+  margin: 0 0 0.6rem;
+  font-size: 0.85rem;
+  line-height: 1.4;
+  opacity: 0.75;
+}
+
+/* The eye (2026-12-01): hit areas under 44px on phones. Grow the target, not
+   the type — padding keeps the visual size and makes the link tappable. */
+#toml-source-link,
+#links-list > .footer-link {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  padding-top: 8px;
+  padding-bottom: 8px;
+}
+#links-list > .footer-link { display: flex; }
+/* pills: 5/11px padding sat off the 4px spacing scale */
+.pill { padding-top: 4px; padding-bottom: 4px; padding-left: 12px; padding-right: 12px; }
+.cluster-tiles { margin-bottom: 20px; }

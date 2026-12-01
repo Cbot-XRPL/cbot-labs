@@ -323,9 +323,9 @@ async function renderClusterPane() {
     const tiles = document.getElementById("home-cluster-tiles");
     if (tiles) {
       tiles.innerHTML = [
-        clusterTile("Nodes online", `${d.nodesUp}/${d.nodesTotal}`, "clustered", tone),
+        clusterTile("Nodes online", `${d.nodesUp}/${d.nodesTotal}`, d.machines ? `clustered, ${d.machines} machines` : "clustered", tone),
         clusterTile("Validated ledger", nfmt(d.validatedSeq), "latest"),
-        clusterTile("History", nfmt(d.historyLedgers), "ledgers available"),
+        clusterTile("History", nfmt(d.historyLedgers), d.historyDays ? `ledgers, ~${d.historyDays} days` : "ledgers available"),
         clusterTile("Peers", nfmt(d.peers), "network connections")
       ].join("");
     }

@@ -22,10 +22,17 @@ function tile(label, value, note, tone) {
   </div>`;
 }
 
+// Role as a human reads it. The server publishes "api" / "deep" and nothing
+// about where the node lives.
+function rolePill(n) {
+  const name = n.role === "deep" ? "deep history" : n.role === "api" ? "public edge" : n.role;
+  return name ? `<span class="pill">${esc(name)}</span>` : "";
+}
+
 function nodeCard(n) {
   if (!n.reachable) {
     return `<div class="cluster-node" data-tone="bad">
-      <div class="cluster-node-head"><strong>${esc(n.label)}</strong><span class="pill bad">unreachable</span></div>
+      <div class="cluster-node-head"><strong>${esc(n.label)}</strong>${rolePill(n)}<span class="pill bad">unreachable</span></div>
       <div class="cluster-kv"><span>status</span><span>${esc(n.error || "no answer")}</span></div>
     </div>`;
   }
@@ -38,12 +45,13 @@ function nodeCard(n) {
     : (["tracking", "syncing"].includes(n.serverState) && current);
   const range = n.low ? `${num(n.low)}–${num(n.high)}` : (n.completeLedgers || "—");
   return `<div class="cluster-node" data-tone="${synced ? "ok" : "warn"}">
-    <div class="cluster-node-head"><strong>${esc(n.label)}</strong>
+    <div class="cluster-node-head"><strong>${esc(n.label)}</strong>${rolePill(n)}
       <span class="pill ${synced ? "ok" : "warn"}">${esc(n.serverState || "?")}</span></div>
+    ${n.note ? `<p class="cluster-node-note">${esc(n.note)}</p>` : ""}
     <div class="cluster-kv"><span>validated ledger</span><span>${num(n.validatedSeq)}</span></div>
     <div class="cluster-kv"><span>ledger age</span><span>${n.ledgerAgeS ?? "—"}s</span></div>
-    <div class="cluster-kv"><span>history window</span><span>${num(n.count)} ledgers</span></div>
-    <div class="cluster-kv"><span>range</span><span>${esc(range)}</span></div>
+    <div class="cluster-kv"><span>history window</span><span>${num(n.count)} ledgers${n.count ? ` (~${(n.count * 3.5 / 86400).toFixed(1)} days)` : ""}</span></div>
+    <div class="cluster-kv"><span>range</span><span>${esc(range)}${n.gaps ? ` (${n.gaps} gap${n.gaps > 1 ? "s" : ""}, backfilling)` : ""}</span></div>
     <div class="cluster-kv"><span>peers</span><span>${num(n.peers)}</span></div>
     <div class="cluster-kv"><span>uptime</span><span>${dur(n.uptimeS)}</span></div>
     <div class="cluster-kv"><span>build</span><span>${esc(n.build || "—")}</span></div>
@@ -89,9 +97,9 @@ async function refresh() {
       `<span class="pill">NetworkID ${esc(d.networkId)}</span>`;
 
     el("cluster-tiles").innerHTML = [
-      tile("Nodes online", `${d.nodesUp}/${d.nodesTotal}`, "clustered", tone),
+      tile("Nodes online", `${d.nodesUp}/${d.nodesTotal}`, d.machines ? `clustered, ${d.machines} machines` : "clustered", tone),
       tile("Validated ledger", num(d.validatedSeq), "latest"),
-      tile("History window", num(d.historyLedgers), "ledgers available"),
+      tile("History window", num(d.historyLedgers), d.historyDays ? `ledgers, ~${d.historyDays} days${d.historyNode ? ` on ${d.historyNode}` : ""}` : "ledgers available"),
       tile("Peers", num(d.peers), "network connections")
     ].join("");
 

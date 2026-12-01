@@ -326,14 +326,22 @@ app.post("/api/auth/logout", (req, res) => {
 const CLUSTER = {
   publicRpc: process.env.CLUSTER_RPC_PUBLIC || "https://cluster.cbotlabs.xyz",
   publicWs: process.env.CLUSTER_WS_PUBLIC || "wss://ws-cluster.cbotlabs.xyz",
-  // label=url pairs; these are LAN addresses and never leave the server
+  // label=url|role|note triples; the URLs are LAN addresses and never leave
+  // the server. Only label, role and note are published.
+  //
+  // Since 2026-12-01 the cluster is two nodes on two machines: node 2 is the
+  // public edge on the R740, node 3 holds the deep history on the R730xd's SSD
+  // pool. Node 1 is parked until the R740 gets its NVMe and is deliberately
+  // not listed — a parked node is not an outage.
   nodes: (process.env.CLUSTER_NODES ||
-    "xah-node-1 (deep)=http://192.168.1.110:5007,xah-node-2 (api)=http://192.168.1.111:5007")
+    "xah-node-2=http://192.168.1.111:5007|api|Public edge. Answers cluster.cbotlabs.xyz; rolling window." +
+    ",xah-node-3=http://192.168.1.241:5007|deep|Deep history. ~250k-ledger window on dedicated SSD; serves account_tx for the sites.")
     .split(",").map((spec) => {
       const i = spec.indexOf("=");
-      return { label: spec.slice(0, i).trim(), url: spec.slice(i + 1).trim() };
+      const [url, role, ...note] = spec.slice(i + 1).split("|");
+      return { label: spec.slice(0, i).trim(), url: (url || "").trim(), role: (role || "").trim(), note: note.join("|").trim() };
     }).filter((n) => n.label && n.url),
-  opsUrl: process.env.CLUSTER_OPS_URL || "http://192.168.1.110:8088",
+  opsUrl: process.env.CLUSTER_OPS_URL || "http://192.168.1.111:8088",
   ttlMs: Number(process.env.CLUSTER_TTL_MS || 15000)
 };
 
@@ -358,12 +366,19 @@ async function fetchJson(url, { method = "GET", body, timeoutMs = 6000 } = {}) {
 
 function parseLedgerRange(complete) {
   if (!complete || !complete.includes("-")) return {};
-  const last = String(complete).split(",").pop();
-  const [lowRaw, highRaw] = last.split("-");
-  const low = Number(lowRaw);
-  const high = Number(highRaw);
-  if (!Number.isFinite(low) || !Number.isFinite(high)) return {};
-  return { low, high, count: high - low + 1 };
+  // "a-b,c-d,..." — a node that restarted mid-window carries a small gap for a
+  // while. Report what it actually holds (every segment summed) plus the gap
+  // count, rather than only the last segment, which made a 50k-ledger node
+  // look like it held a few hundred.
+  const segs = String(complete).split(",").map((part) => {
+    const [lo, hi] = part.split("-").map(Number);
+    return Number.isFinite(lo) && Number.isFinite(hi) ? { lo, hi: Number.isNaN(hi) ? lo : hi } : null;
+  }).filter(Boolean);
+  if (!segs.length) return {};
+  const low = Math.min(...segs.map((x) => x.lo));
+  const high = Math.max(...segs.map((x) => x.hi));
+  const count = segs.reduce((sum, x) => sum + (x.hi - x.lo + 1), 0);
+  return { low, high, count, segments: segs.length, gaps: segs.length - 1 };
 }
 
 /* Is this node actually serving good answers?
@@ -401,6 +416,8 @@ async function collectCluster() {
       // have not thought about and it would be public the moment it shipped.
       return {
         label: n.label,
+        role: n.role || null,
+        note: n.note || null,
         reachable: true,
         serverState: info.server_state || null,
         completeLedgers: info.complete_ledgers || null,
@@ -414,7 +431,7 @@ async function collectCluster() {
         pubkeyNode: info.pubkey_node || null
       };
     } catch (error) {
-      return { label: n.label, reachable: false, error: error.name === "AbortError" ? "timeout" : "unreachable" };
+      return { label: n.label, role: n.role || null, note: n.note || null, reachable: false, error: error.name === "AbortError" ? "timeout" : "unreachable" };
     }
   }));
 
@@ -430,6 +447,10 @@ async function collectCluster() {
     nodesTotal: nodes.length,
     validatedSeq: up.reduce((m, n) => Math.max(m, n.validatedSeq || 0), 0) || null,
     historyLedgers: up.reduce((m, n) => Math.max(m, n.count || 0), 0) || null,
+    // Xahau closes a ledger every ~3.5 s; this is what the window means to a human.
+    historyDays: (() => { const l = up.reduce((m, n) => Math.max(m, n.count || 0), 0); return l ? Math.round(l * 3.5 / 86400 * 10) / 10 : null; })(),
+    historyNode: up.reduce((best, n) => ((n.count || 0) > (best?.count || 0) ? n : best), null)?.label || null,
+    machines: 2,
     peers: up.reduce((m, n) => Math.max(m, n.peers || 0), 0) || null,
     nodes
   };
