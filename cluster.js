@@ -25,7 +25,9 @@ function tile(label, value, note, tone) {
 // Role as a human reads it. The server publishes "api" / "deep" and nothing
 // about where the node lives.
 function rolePill(n) {
-  const name = n.role === "deep" ? "deep history" : n.role === "api" ? "public edge" : n.role;
+  const name = n.role === "deep" ? "deep history · public edge"
+    : n.role === "ram" ? "live state · RAM"
+    : n.role === "api" ? "public edge" : n.role;
   return name ? `<span class="pill">${esc(name)}</span>` : "";
 }
 

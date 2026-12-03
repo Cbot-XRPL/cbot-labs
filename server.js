@@ -329,13 +329,15 @@ const CLUSTER = {
   // label=url|role|note triples; the URLs are LAN addresses and never leave
   // the server. Only label, role and note are published.
   //
-  // Since 2026-12-01 the cluster is two nodes on two machines: node 2 is the
-  // public edge on the R740, node 3 holds the deep history on the R730xd's SSD
-  // pool. Node 1 is parked until the R740 gets its NVMe and is deliberately
-  // not listed — a parked node is not an outage.
+  // Since 2026-12-02 the cluster is two nodes on two machines, PUBLISHED as
+  // node 1 and node 2. Internally (Xahau-Hub inventory) they are xah-node-2
+  // (the RAM node on the R740) and xah-node-3 (deep history on the R730xd);
+  // the internal xah-node-1 is parked until the R740 gets its NVMe and is not
+  // listed — a parked node is not an outage. Public names are a brand, not
+  // an inventory key.
   nodes: (process.env.CLUSTER_NODES ||
-    "xah-node-2=http://192.168.1.111:5007|api|Public edge. Answers cluster.cbotlabs.xyz; rolling window." +
-    ",xah-node-3=http://192.168.1.241:5007|deep|Deep history. ~250k-ledger window on dedicated SSD; serves account_tx for the sites.")
+    "xah-node-1=http://192.168.1.111:5007|ram|Live state held entirely in RAM: zero disk IO, stall-proof. Rolling ~1-day window; the edge's failover." +
+    ",xah-node-2=http://192.168.1.241:5007|deep|Deep history on dedicated SSD, ~250k-ledger window. Answers cluster.cbotlabs.xyz and serves account_tx for the sites.")
     .split(",").map((spec) => {
       const i = spec.indexOf("=");
       const [url, role, ...note] = spec.slice(i + 1).split("|");
