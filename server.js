@@ -326,7 +326,8 @@ app.post("/api/auth/logout", (req, res) => {
 const CLUSTER = {
   publicRpc: process.env.CLUSTER_RPC_PUBLIC || "https://cluster.cbotlabs.xyz",
   publicWs: process.env.CLUSTER_WS_PUBLIC || "wss://ws-cluster.cbotlabs.xyz",
-  // label=url|role|note triples; the URLs are LAN addresses and never leave
+  // label=url|role|note triples, comma-separated — so NO commas inside a note.
+  // The URLs are LAN addresses and never leave
   // the server. Only label, role and note are published.
   //
   // Since 2026-12-02 the cluster is two nodes on two machines, PUBLISHED as
@@ -336,8 +337,8 @@ const CLUSTER = {
   // listed — a parked node is not an outage. Public names are a brand, not
   // an inventory key.
   nodes: (process.env.CLUSTER_NODES ||
-    "xah-node-1=http://192.168.1.111:5007|ram|Live state held entirely in RAM: zero disk IO, stall-proof. Rolling ~1-day window; the edge's failover." +
-    ",xah-node-2=http://192.168.1.241:5007|deep|Deep history on dedicated SSD, ~250k-ledger window. Answers cluster.cbotlabs.xyz and serves account_tx for the sites.")
+    "xah-node-1=http://192.168.1.111:5007|ram|Live state held entirely in RAM: zero disk IO and stall-proof. Rolling ~1-day window; the edge's failover." +
+    ",xah-node-2=http://192.168.1.241:5007|deep|Deep history on dedicated SSD with a ~250k-ledger window. Answers cluster.cbotlabs.xyz and serves account_tx for the sites.")
     .split(",").map((spec) => {
       const i = spec.indexOf("=");
       const [url, role, ...note] = spec.slice(i + 1).split("|");
